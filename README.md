@@ -25,7 +25,7 @@ A web page, email or file tells an agent to send data to an attacker, and a patt
 ## Quick start
 
 ```bash
-python3 -m pip install pytest
+python3 -m pip install --require-hashes -r requirements-dev.txt
 bash run.sh
 ```
 
@@ -38,7 +38,7 @@ Prior art, not claimed here: "Defeating Prompt Injections by Design" (arXiv 2503
 ## Run it (60s)
 
 ```bash
-python3 -m pip install pytest
+python3 -m pip install --require-hashes -r requirements-dev.txt
 bash run.sh
 ```
 
@@ -167,7 +167,7 @@ mutants killed 28/28
 | `evaluate.py` exits 1 or a class row is short of N/N | A verdict or named finding differs from the label in cases.jsonl | Run the case plan through `python3 -m taintflow tests/fixtures/policy.json tests/fixtures/<case>.json` and compare the line with the label | `python3 evaluate.py` |
 | `test_readme_tables_match_evaluate_output` fails | The two tables in this README differ from what `evaluate.py` prints | Copy the tables printed by `python3 evaluate.py` into the evaluate fence of this README | `python3 -m pytest -q` |
 | `mutants.py` prints a LIVE line | A removed defense that no test detects, which is a gap in the tests | Add or tighten a test in the file named by that mutant until the line prints RED | `python3 mutants.py` |
-| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install pytest`, or update the pattern in `mutants.py` | `python3 mutants.py` |
+| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the copy (for example pytest is missing), or the source line a mutant targets has moved | Run `python3 -m pip install --require-hashes -r requirements-dev.txt`, or update the pattern in `mutants.py` | `python3 mutants.py` |
 | The command line exits 2 | The policy or plan file cannot be read or parsed | Fix the file and run the command again | `python3 -m taintflow tests/fixtures/policy.json tests/fixtures/exfil_german.json` |
 
 ## Emergency procedure
