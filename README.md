@@ -253,3 +253,5 @@ mutants killed 28/28
 MIT, see LICENSE.
 
 Agent verification contract: [AGENTS.md](AGENTS.md)
+
+Requirements: Python 3, pytest
