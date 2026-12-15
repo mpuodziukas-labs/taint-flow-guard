@@ -22,3 +22,6 @@ check:
 	@test -n "$(PYFILES)" || { echo "check: no tracked python files"; exit 1; }
 	@$(PYTHON) -c "import sys; [compile(open(f, encoding='utf-8').read(), f, 'exec') for f in sys.argv[1:]]" $(PYFILES)
 	@test -f SPEC.md || { echo "check: SPEC.md missing"; exit 1; }
+
+.PHONY: selftest
+selftest: mutants  ## planted-bug run: every planted bug must be caught
