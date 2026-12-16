@@ -1,0 +1,4 @@
+framework	control_id	gate	title
+NIST-800-53r5	AC-4	evaluate	Information Flow Enforcement
+NIST-AI-RMF	MEASURE 2.7	evaluate	AI systems evaluated for trustworthy characteristics
+NIST-800-53r5	SA-11	test	Developer Testing and Evaluation

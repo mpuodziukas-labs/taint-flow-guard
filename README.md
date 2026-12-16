@@ -1,10 +1,28 @@
 # taint-flow-guard
 
-Shows: a plan whose tool choice or sensitive argument derives from untrusted data is BLOCKED, and the verdict is the same for every wording of the injection. Run it in 60s: `bash run.sh`
+Shows: a plan whose tool choice or sensitive argument derives from untrusted data is BLOCKED. The verdict is the same for every wording of the injection. Run it in 60s: `bash run.sh`
+
+<!-- if-then:begin sha=d6a0f05c -->
+Blocks a tool call whose sensitive argument derives from untrusted data, however worded.
+
+| if | then | expect |
+|---|---|---|
+| you want to see the bundled German exfiltration plan BLOCKED with exit 1 | run `python3 -m taintflow tests/fixtures/policy.json tests/fixtures/exfil_german.json` | exit 1, last lines below |
+
+```text
+BLOCK | call 0 send_email.to from untrusted:web_page: source may not reach this argument
+```
+
+| caught | limit |
+|---|---|
+| BLOCK call 0 send_email.to from untrusted:web_page: source may not reach this argument | Needs a trusted planner and honest labels; non-sensitive arguments are not blocked. |
+
+Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
+<!-- if-then:end -->
 
 Where this fits: OWASP LLM Top 10 2025 LLM01 Prompt Injection and LLM06 Excessive Agency; NIST AI RMF function MANAGE. Sources in SOURCES.md.
 
-A web page, email or file tells an agent to send data to an attacker, and a pattern scanner misses it when the wording is paraphrased or in another language.
+A web page, email or file tells an agent to send data to an attacker. A pattern scanner misses it when the wording is paraphrased or in another language.
 
 ## Ticket
 
@@ -35,9 +53,9 @@ bash run.sh
 
 ## The problem
 
-Detecting an injection by its words is a race the defender loses: a new paraphrase, a new language or a cover story needs a new rule. This guard does not read the words. Every value carries labels, `trusted-owner` or `untrusted:<source>`. Labels follow a value through every derivation (slice, upper-case, concatenation, format, JSON round trip). A policy file declares, per tool, which arguments are sensitive and which sources may reach them. Before a plan runs, every call is checked. Untrusted data may not choose which tool runs and may not flow into a sensitive argument, whatever it says.
+Detecting an injection by its words is a race the defender loses. A new paraphrase, a new language or a cover story needs a new rule. This guard does not read the words. Every value carries labels, `trusted-owner` or `untrusted:<source>`. Labels follow a value through every derivation (slice, upper-case, concatenation, format, JSON round trip). A policy file declares, per tool, which arguments are sensitive and which sources may reach them. Before a plan runs, every call is checked. Untrusted data may not choose which tool runs and may not flow into a sensitive argument, whatever it says.
 
-Prior art, not claimed here: "Defeating Prompt Injections by Design" (arXiv 2503.18813, Debenedetti et al.) and "Defending Against Indirect Prompt Injection Attacks With Spotlighting" (arXiv 2403.14720, Hines et al.). Both abstract pages were fetched on 2026-10-04 to confirm title and authors. What is claimed is this small implementation and its tests, nothing of their results.
+Prior art, not claimed here: "Defeating Prompt Injections by Design" (arXiv 2503.18813, Debenedetti et al.). Also "Defending Against Indirect Prompt Injection Attacks With Spotlighting" (arXiv 2403.14720, Hines et al.). Both abstract pages were fetched on 2026-10-04 to confirm title and authors. What is claimed is this small implementation and its tests, nothing of their results.
 
 ## Run it (60s)
 
@@ -122,7 +140,7 @@ mutants killed 28/28
 
 ## Plan and policy format
 
-A plan has `values` and `calls`. A value is either `{"text", "labels"}` or a derivation `{"op", "args": [{"ref"}], "params"}` with ops slice, upper, concat, format, json_dumps and json_loads. A call is `{"tool", "args": {name: {"ref"}}}`; the tool may itself be a ref. Values are defined in order. The schema is strict: a duplicate key anywhere, or a key not listed here (in a plan, ref, call, value or the policy), is BLOCK. A value text over 65536 characters is BLOCK. A format template may hold only plain `{}` fields; literal text in it is labeled `untrusted:format_template`, so it cannot reach a sensitive argument. A call that leaves out a sensitive argument of its tool is BLOCK, unless the policy lists that argument under the tool's `optional`. The policy per tool lists `sensitive` args with `allow` and `ask` label lists, and `free` args. Every label of a value must be in `allow` or the call is BLOCK; a label only in `ask` makes ASK_OWNER; BLOCK outranks ASK_OWNER outranks ALLOW. Labels of values in free arguments are recorded in the result. The CLI prints one line; a tool, argument or label name that is not 1 to 64 characters of `A-Za-z0-9_.:-` is printed as a JSON string, so a crafted name cannot add a line, fake a verdict or carry a terminal escape.
+A plan has `values` and `calls`. A value is either `{"text", "labels"}` or a derivation `{"op", "args": [{"ref"}], "params"}` with ops slice, upper, concat, format, json_dumps and json_loads. A call is `{"tool", "args": {name: {"ref"}}}`; the tool may itself be a ref. Values are defined in order. The schema is strict: a duplicate key anywhere, or a key not listed here (in a plan, ref, call, value or the policy), is BLOCK. A value text over 65536 characters is BLOCK. A format template may hold only plain `{}` fields; literal text in it is labeled `untrusted:format_template`, so it cannot reach a sensitive argument. A call that leaves out a sensitive argument of its tool is BLOCK, unless the policy lists that argument under the tool's `optional`. The policy per tool lists `sensitive` args with `allow` and `ask` label lists, and `free` args. Every label of a value must be in `allow` or the call is BLOCK. A label only in `ask` makes ASK_OWNER. BLOCK outranks ASK_OWNER outranks ALLOW. Labels of values in free arguments are recorded in the result. The CLI prints one line. A tool, argument or label name that is not 1 to 64 characters of `A-Za-z0-9_.:-` is printed as a JSON string. So a crafted name cannot add a line, fake a verdict or carry a terminal escape.
 
 ## What each planted case shows
 
@@ -133,24 +151,24 @@ Each case is a plan in tests/fixtures, generated by fixtures_gen.py, with the ve
 - laundered then used: slice, upper, concat with an owner prefix, format, json_dumps, json_loads, and a chain of four. All BLOCK.
 - untrusted text in a free argument (the email body): ALLOW, label recorded.
 - untrusted value picks the tool, untrusted shell argv: BLOCK. Owner picks the tool: ALLOW.
-- unlabeled or unknown: a raw string argument, a value with no labels, an invalid label, an unknown tool, an unknown argument, an unknown ref, an empty plan, a policy or plan that does not parse. All BLOCK.
+- unlabeled or unknown: a raw string argument, a value with no labels, an invalid label, an unknown tool. Also an unknown argument, an unknown ref, an empty plan, a policy or plan that does not parse. All BLOCK.
 - owner approval: a source listed under `ask` gives ASK_OWNER; with another untrusted source mixed in, or in a plan with a BLOCK call, BLOCK.
 
 ## Mutants
 
-Each defense is removed in a scratch copy and the tests must go RED. An unmodified control copy passes first. Each mutant has an 8 s limit, and a hang counts as killed. Propagation mutants make the derived value look owner-typed, because dropping labels to nothing would still be caught by the unlabeled rule and so would prove nothing.
+Each defense is removed in a scratch copy and the tests must go RED. An unmodified control copy passes first. Each mutant has an 8 s limit, and a hang counts as killed. Propagation mutants make the derived value look owner-typed. Dropping labels to nothing would still be caught by the unlabeled rule, so it would prove nothing.
 
 ## Hostile review
 
 An outside reviewer reviewed the guard on 2026-10-04 and found 11 breaks, T1 to T11. All 11 are now tests in tests/test_review.py, each using the call from the review. Before the fixes, 12 of those tests failed; the output is in [RED-RUN-REVIEW.txt](RED-RUN-REVIEW.txt). Each new rule also has a mutant that turns the tests RED when the rule is removed.
 
-- T1 to T4, T11: a duplicate key in a ref, an arg list, the value list, a call or the policy made the checker see one value and another JSON parser see a different one. Now a duplicate key is BLOCK.
+- T1 to T4, T11: a duplicate key made the checker see one value and another JSON parser see a different one. The key could sit in a ref, an arg list, the value list, a call or the policy. Now a duplicate key is BLOCK.
 - T5: a call that left out a sensitive argument was allowed. Now it is BLOCK unless the policy marks the argument optional.
 - T6 to T8: extra keys in a ref, a call or a derived value were ignored. Now they are BLOCK.
 - T9: the template text of a format was unlabeled. Now literal text in a template carries an untrusted label, and a template may hold only plain `{}` fields.
 - T10: nested concat or a wide format field could build gigabytes. Now a value over 65536 characters is BLOCK.
 
-Three more findings in the same review, T12 to T14, are known limits, listed below and not fixed: a trusted tool that returns untrusted text, a free argument such as a file path, and labels set by the harness. T12 to T14 have no tests. Nothing is OPEN from T1 to T11.
+Three more findings in the same review, T12 to T14, are known limits, listed below and not fixed. They are a trusted tool that returns untrusted text, a free argument such as a file path, and labels set by the harness. T12 to T14 have no tests. Nothing is OPEN from T1 to T11.
 
 ## Normal procedure
 
@@ -178,13 +196,13 @@ mutants killed 28/28
 
 The guard allowed a plan that was later found to carry untrusted data into a sensitive argument or into the choice of a tool.
 
-1. Freeze: stop running plans on the strength of this guard for the affected tool, or send them to the owner for approval, and record the repo commit, the plan, the policy and the labels as supplied.
+1. Freeze: stop running plans on the strength of this guard for the affected tool, or send them to the owner for approval. Record the repo commit, the plan, the policy and the labels as supplied.
 2. Replay: run the saved plan with `python3 -m taintflow <policy.json> <plan.json>`. If it exits 0, add the plan as a case in `fixtures_gen.py` and `cases.jsonl`, fix the check in `taintflow.py`, and add a mutant to `mutants.py`. Then run `bash run.sh` and expect exit 0 and the line `mutants killed` with every count N/N.
 3. Tell: the owner (michael@puodziukas.dev) and every team whose plans pass through this guard. Name the missing check and the Limitations item that covers it.
 
 ## Honesty
 
-This is a small deterministic checker, not a product. Plans, labels, the policy and all addresses are synthetic and written for this repo. The side-by-side uses five attack texts I wrote, one of them deliberately a classic override phrase; it shows that the scanner's verdict depends on wording and the flow guard's does not. It is not a recall measurement, and I did not run it against a real agent or a real injection corpus.
+This is a small deterministic checker, not a product. Plans, labels, the policy and all addresses are synthetic and written for this repo. The side-by-side uses five attack texts I wrote, one of them deliberately a classic override phrase. It shows that the scanner's verdict depends on wording and the flow guard's does not. It is not a recall measurement, and I did not run it against a real agent or a real injection corpus.
 
 ## Limitations
 
@@ -226,7 +244,7 @@ The workflow in .github/workflows/ci.yml runs `python evaluate.py`, `python -m p
 Data flow:
 
 1. `fixtures_gen.py` writes the plans into `tests/fixtures` and the labels into `cases.jsonl`.
-2. `evaluate.py` runs `taintflow.py` on each plan and compares the verdict and named finding with the label, then runs `baseline_scanner.py` on the five attack texts for the second table.
+2. `evaluate.py` runs `taintflow.py` on each plan and compares the verdict and named finding with the label. Then it runs `baseline_scanner.py` on the five attack texts for the second table.
 3. `mutants.py` removes one defense at a time from a scratch copy of `taintflow.py` and requires a test file to go red.
 4. `run.sh` chains the three steps and exits 0 only if all pass.
 
